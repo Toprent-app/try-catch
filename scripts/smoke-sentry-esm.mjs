@@ -36,10 +36,10 @@ const failures = [];
 if (!event) {
   failures.push('no Sentry event reached beforeSend');
 } else {
-  const breadcrumb = (event.breadcrumbs ?? []).find(
+  const hasBreadcrumb = (event.breadcrumbs ?? []).some(
     (crumb) => crumb.message === 'Calling failingLoad function',
   );
-  if (!breadcrumb) {
+  if (!hasBreadcrumb) {
     failures.push('the breadcrumb for failingLoad is missing from the event');
   }
   if (event.tags?.library !== '@power-rent/try-catch') {
