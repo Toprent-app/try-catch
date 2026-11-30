@@ -2251,6 +2251,16 @@ describe('Try', () => {
         new Error('reporter down'),
       );
     });
+
+    it('keeps the never-throw contract when console.error throws', async () => {
+      Try.setDefaultReporter(throwingReporter);
+      vi.spyOn(console, 'error').mockImplementation(() => {
+        throw new Error('console down');
+      });
+
+      await expect(failingAttempt().value()).resolves.toBe(undefined);
+      await expect(failingAttempt().unwrap()).rejects.toThrow('failed');
+    });
   });
 
   describe('this binding of the wrapped function', () => {

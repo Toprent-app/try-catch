@@ -860,8 +860,17 @@ export class TryImpl<
     }
   }
 
+  /**
+   * A reporter failure is always visible. A `console.error` that itself throws
+   * (patched or hostile console) must not break the terminals' never-throw
+   * contract, so that failure is dropped.
+   */
   private logReporterError(err: unknown): void {
-    console.error('Error in reporter', err);
+    try {
+      console.error('Error in reporter', err);
+    } catch {
+      // No channel is left to report the logging failure on.
+    }
   }
 
   /**
