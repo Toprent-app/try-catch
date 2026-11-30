@@ -2221,45 +2221,35 @@ describe('Try', () => {
       );
     });
 
-    it('logs the reporter error even when debug is not enabled', async () => {
+    it('logs the reporter error only when debug is enabled', async () => {
       Try.setDefaultReporter(throwingReporter);
       const consoleSpy = vi
         .spyOn(console, 'error')
         .mockImplementation(() => {});
 
       await failingAttempt().value();
+      expect(consoleSpy).not.toHaveBeenCalledWith(
+        'Error in reporter',
+        expect.anything(),
+      );
 
+      await failingAttempt().debug().value();
       expect(consoleSpy).toHaveBeenCalledWith(
         'Error in reporter',
         new Error('breadcrumbs down'),
       );
     });
 
-    it('logs a reporter report() failure even when debug is not enabled', async () => {
-      Try.setDefaultReporter({
-        ...throwingReporter,
-        addBreadcrumbs: () => {},
-      });
-      const consoleSpy = vi
-        .spyOn(console, 'error')
-        .mockImplementation(() => {});
-
-      await failingAttempt().value();
-
-      expect(consoleSpy).toHaveBeenCalledWith(
-        'Error in reporter',
-        new Error('reporter down'),
-      );
-    });
-
-    it('keeps the never-throw contract when console.error throws', async () => {
+    it('keeps the never-throw contract when console.error throws under debug', async () => {
       Try.setDefaultReporter(throwingReporter);
-      vi.spyOn(console, 'error').mockImplementation(() => {
-        throw new Error('console down');
+      vi.spyOn(console, 'error').mockImplementation((label: unknown) => {
+        if (label === 'Error in reporter') {
+          throw new Error('console down');
+        }
       });
 
-      await expect(failingAttempt().value()).resolves.toBe(undefined);
-      await expect(failingAttempt().unwrap()).rejects.toThrow('failed');
+      await expect(failingAttempt().debug().value()).resolves.toBe(undefined);
+      await expect(failingAttempt().debug().unwrap()).rejects.toThrow('failed');
     });
   });
 

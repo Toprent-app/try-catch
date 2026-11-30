@@ -447,7 +447,7 @@ describe('coverage gaps', () => {
       expect(spy).toHaveBeenCalledWith('Error in reporter', expect.any(Error));
     });
 
-    it('reporter errors are logged without debug', async () => {
+    it('reporter errors are silent without debug', async () => {
       const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
       Try.setDefaultReporter({
         report: () => {
@@ -464,7 +464,7 @@ describe('coverage gaps', () => {
         .default('fallback')
         .value();
 
-      expect(spy).toHaveBeenCalledWith('Error in reporter', expect.any(Error));
+      expect(spy).not.toHaveBeenCalled();
     });
 
     it('addBreadcrumbs errors are logged in debug mode', async () => {

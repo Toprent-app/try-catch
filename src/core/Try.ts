@@ -818,7 +818,7 @@ export class TryImpl<
    * later calls with that message are no-ops, so repeated terminals and
    * `.default()` clones do not emit duplicate events.
    * A reporter that throws does not break the terminal: the failure is
-   * logged with `console.error` and the original error still reaches the caller.
+   * logged under debug and the original error still reaches the caller.
    */
   private reportError(error: Error, message: string): void {
     // Guard against duplicate reporting across shared execution. Parent and
@@ -861,11 +861,14 @@ export class TryImpl<
   }
 
   /**
-   * A reporter failure is always visible. A `console.error` that itself throws
+   * Silent unless debug is enabled. A `console.error` that itself throws
    * (patched or hostile console) must not break the terminals' never-throw
    * contract, so that failure is dropped.
    */
   private logReporterError(err: unknown): void {
+    if (!this.config.debug) {
+      return;
+    }
     try {
       console.error('Error in reporter', err);
     } catch {
@@ -878,7 +881,7 @@ export class TryImpl<
    * One shared execution emits each distinct breadcrumb config one time, so
    * repeated terminals and `.default()` clones do not duplicate breadcrumbs.
    * A reporter that throws does not break the terminal; the failure is
-   * logged with `console.error`.
+   * logged under debug.
    */
   private addBreadcrumbsIfConfigured(): void {
     if (!this.config.breadcrumbConfig || this.local.breadcrumbsAdded) {
