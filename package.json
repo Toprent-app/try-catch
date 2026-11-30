@@ -69,6 +69,7 @@
     "changeset:version": "changeset version",
     "changeset:publish": "changeset publish",
     "check:package": "node scripts/check-package.mjs",
+    "smoke:sentry-esm": "node scripts/smoke-sentry-esm.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
