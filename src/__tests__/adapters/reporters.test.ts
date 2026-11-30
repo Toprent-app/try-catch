@@ -19,6 +19,7 @@ import * as SentryNextjs from '@sentry/nextjs';
 import { browserReporter } from '../../adapters/browser/reporter';
 import { nodeReporter } from '../../adapters/node/reporter';
 import { sentryReporter } from '../../nextjs/SentryReporter';
+import { createSentryReporter } from '../../adapters/createSentryReporter';
 import type { Reporter } from '../../core/reporter';
 import type { Mock } from 'vitest';
 
@@ -126,3 +127,38 @@ describe.each(adapters)(
     });
   },
 );
+
+describe('createSentryReporter with a default-only namespace', () => {
+  // Real Node ESM exposes a CommonJS-only SDK (@sentry/nextjs server build)
+  // through `default`, with no top-level named functions.
+  it('calls default.captureException and default.addBreadcrumb', () => {
+    const captureException = vi.fn();
+    const addBreadcrumb = vi.fn();
+    const reporter = createSentryReporter({
+      default: { captureException, addBreadcrumb },
+    });
+    const error = new Error('boom');
+
+    reporter.report(error, { tags: {} });
+    reporter.addBreadcrumbs({ id: 1 }, 'load');
+
+    expect(captureException).toHaveBeenCalledWith(error, {
+      tags: { library: '@power-rent/try-catch' },
+    });
+    expect(addBreadcrumb).toHaveBeenCalledWith({
+      message: 'Calling load function',
+      data: { id: 1 },
+    });
+  });
+
+  it('prefers the named functions when the namespace has them', () => {
+    const named = { captureException: vi.fn(), addBreadcrumb: vi.fn() };
+    const fallback = { captureException: vi.fn(), addBreadcrumb: vi.fn() };
+    const reporter = createSentryReporter({ ...named, default: fallback });
+
+    reporter.report(new Error('boom'), { tags: {} });
+
+    expect(named.captureException).toHaveBeenCalledTimes(1);
+    expect(fallback.captureException).not.toHaveBeenCalled();
+  });
+});

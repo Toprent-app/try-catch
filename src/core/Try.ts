@@ -709,7 +709,7 @@ export class TryImpl<
     }
 
     try {
-      const value = this.fn(...this.args);
+      const value = Reflect.apply(this.fn, undefined, this.args);
 
       if (isPromiseLike<Awaited<TReturn>>(value)) {
         this.exec.isAsync = true;
@@ -818,7 +818,7 @@ export class TryImpl<
    * later calls with that message are no-ops, so repeated terminals and
    * `.default()` clones do not emit duplicate events.
    * A reporter that throws does not break the terminal: the failure is
-   * logged under debug and the original error still reaches the caller.
+   * logged with `console.error` and the original error still reaches the caller.
    */
   private reportError(error: Error, message: string): void {
     // Guard against duplicate reporting across shared execution. Parent and
@@ -861,9 +861,7 @@ export class TryImpl<
   }
 
   private logReporterError(err: unknown): void {
-    if (this.config.debug) {
-      console.error('Error in reporter', err);
-    }
+    console.error('Error in reporter', err);
   }
 
   /**
@@ -871,7 +869,7 @@ export class TryImpl<
    * One shared execution emits each distinct breadcrumb config one time, so
    * repeated terminals and `.default()` clones do not duplicate breadcrumbs.
    * A reporter that throws does not break the terminal; the failure is
-   * logged under debug.
+   * logged with `console.error`.
    */
   private addBreadcrumbsIfConfigured(): void {
     if (!this.config.breadcrumbConfig || this.local.breadcrumbsAdded) {

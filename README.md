@@ -375,7 +375,8 @@ Add multiple tags at once. Merges with tags previously added via `.tag()`.
 #### `.debug(enabled?: boolean): PublicTry<TReturn, TArgs>`
 
 Enable debug logging to console. When enabled, errors will be logged to
-`console.error`.
+`console.error`. A reporter that throws is always logged to `console.error`,
+with or without `.debug()`.
 
 #### `.finally(callback: () => void | Promise<void>): PublicTry<TReturn, TArgs>`
 

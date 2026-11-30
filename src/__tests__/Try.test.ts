@@ -2221,23 +2221,53 @@ describe('Try', () => {
       );
     });
 
-    it('logs the reporter error only when debug is enabled', async () => {
+    it('logs the reporter error even when debug is not enabled', async () => {
       Try.setDefaultReporter(throwingReporter);
       const consoleSpy = vi
         .spyOn(console, 'error')
         .mockImplementation(() => {});
 
       await failingAttempt().value();
-      expect(consoleSpy).not.toHaveBeenCalledWith(
-        'Error in reporter',
-        expect.anything(),
-      );
 
-      await failingAttempt().debug().value();
       expect(consoleSpy).toHaveBeenCalledWith(
         'Error in reporter',
         new Error('breadcrumbs down'),
       );
+    });
+
+    it('logs a reporter report() failure even when debug is not enabled', async () => {
+      Try.setDefaultReporter({
+        ...throwingReporter,
+        addBreadcrumbs: () => {},
+      });
+      const consoleSpy = vi
+        .spyOn(console, 'error')
+        .mockImplementation(() => {});
+
+      await failingAttempt().value();
+
+      expect(consoleSpy).toHaveBeenCalledWith(
+        'Error in reporter',
+        new Error('reporter down'),
+      );
+    });
+  });
+
+  describe('this binding of the wrapped function', () => {
+    function recordThis(this: unknown): unknown {
+      return this;
+    }
+
+    it('calls a sync function with undefined as this, not the Try instance', () => {
+      const attempt = new Try(recordThis);
+      expect(attempt.value()).toBeUndefined();
+    });
+
+    it('calls an async function with undefined as this, not the Try instance', async () => {
+      const attempt = new Try(async function (this: unknown) {
+        return this === undefined ? 'undefined' : 'bound';
+      });
+      await expect(attempt.value()).resolves.toBe('undefined');
     });
   });
 
