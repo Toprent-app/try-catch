@@ -709,7 +709,7 @@ export class TryImpl<
     }
 
     try {
-      const value = this.fn(...this.args);
+      const value = Reflect.apply(this.fn, undefined, this.args);
 
       if (isPromiseLike<Awaited<TReturn>>(value)) {
         this.exec.isAsync = true;
@@ -860,9 +860,19 @@ export class TryImpl<
     }
   }
 
+  /**
+   * Silent unless debug is enabled. A `console.error` that itself throws
+   * (patched or hostile console) must not break the terminals' never-throw
+   * contract, so that failure is dropped.
+   */
   private logReporterError(err: unknown): void {
-    if (this.config.debug) {
+    if (!this.config.debug) {
+      return;
+    }
+    try {
       console.error('Error in reporter', err);
+    } catch {
+      // No channel is left to report the logging failure on.
     }
   }
 

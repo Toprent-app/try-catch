@@ -46,3 +46,6 @@ jobs:
 
       - name: Check package entry points
         run: npm run check:package
+
+      - name: Smoke test the nextjs entry under Node ESM with real Sentry
+        run: npm run smoke:sentry-esm

@@ -2239,6 +2239,36 @@ describe('Try', () => {
         new Error('breadcrumbs down'),
       );
     });
+
+    it('keeps the never-throw contract when console.error throws under debug', async () => {
+      Try.setDefaultReporter(throwingReporter);
+      vi.spyOn(console, 'error').mockImplementation((label: unknown) => {
+        if (label === 'Error in reporter') {
+          throw new Error('console down');
+        }
+      });
+
+      await expect(failingAttempt().debug().value()).resolves.toBe(undefined);
+      await expect(failingAttempt().debug().unwrap()).rejects.toThrow('failed');
+    });
+  });
+
+  describe('this binding of the wrapped function', () => {
+    function recordThis(this: unknown): unknown {
+      return this;
+    }
+
+    it('calls a sync function with undefined as this, not the Try instance', () => {
+      const attempt = new Try(recordThis);
+      expect(attempt.value()).toBeUndefined();
+    });
+
+    it('calls an async function with undefined as this, not the Try instance', async () => {
+      const attempt = new Try(async function (this: unknown) {
+        return this === undefined ? 'undefined' : 'bound';
+      });
+      await expect(attempt.value()).resolves.toBe('undefined');
+    });
   });
 
   describe('Promise-returning non-async functions', () => {
